@@ -5,6 +5,7 @@ import { buildConfig } from 'payload'
 import { resendAdapter } from '@payloadcms/email-resend'
 import { Admins, Users } from '@/collections'
 import { env } from '@/env'
+import { migrations } from '@/migrations'
 
 export default buildConfig({
   admin: {
@@ -19,6 +20,7 @@ export default buildConfig({
     pool: {
       connectionString: env.DATABASE_URL,
     },
+    prodMigrations: migrations,
   }),
   sharp,
   email: resendAdapter({
