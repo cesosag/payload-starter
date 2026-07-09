@@ -137,14 +137,17 @@ export interface UserAuthOperations {
   };
 }
 /**
+ * An invitation email will be sent so the new admin can set their own password.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "admins".
  */
 export interface Admin {
   id: number;
-  name?: string | null;
-  lastName?: string | null;
+  name: string;
+  lastName: string;
   username?: string | null;
+  fullName?: string | null;
   role?: ('superAdmin' | 'admin') | null;
   updatedAt: string;
   createdAt: string;
@@ -285,6 +288,7 @@ export interface AdminsSelect<T extends boolean = true> {
   name?: T;
   lastName?: T;
   username?: T;
+  fullName?: T;
   role?: T;
   updatedAt?: T;
   createdAt?: T;

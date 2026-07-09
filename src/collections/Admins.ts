@@ -1,3 +1,4 @@
+import type { CollectionConfig } from 'payload'
 import {
   isAdmin,
   isSuperAdmin,
@@ -5,19 +6,28 @@ import {
   isSuperAdminOrSelf,
 } from '@/collections/access/adminAccess'
 import {
+  prepareAdminInvitationBeforeChange,
+  sendAdminInvitationAfterChange,
+} from '@/collections/hooks/adminInvitation'
+import {
   ensureSuperAdminBeforeChange,
   ensureSuperAdminBeforeDelete,
 } from '@/collections/hooks/ensureSuperAdmin'
-import type { CollectionConfig } from 'payload'
 
 export const Admins: CollectionConfig = {
   slug: 'admins',
   auth: true,
   admin: {
-    useAsTitle: 'username',
+    useAsTitle: 'fullName',
+    description:
+      'An invitation email will be sent so the new admin can set their own password.',
   },
   hooks: {
-    beforeChange: [ensureSuperAdminBeforeChange],
+    beforeChange: [
+      ensureSuperAdminBeforeChange,
+      prepareAdminInvitationBeforeChange,
+    ],
+    afterChange: [sendAdminInvitationAfterChange],
     beforeDelete: [ensureSuperAdminBeforeDelete],
   },
   access: {
@@ -33,16 +43,31 @@ export const Admins: CollectionConfig = {
         {
           name: 'name',
           type: 'text',
+          required: true,
         },
         {
           name: 'lastName',
           type: 'text',
+          required: true,
         },
         {
           name: 'username',
           type: 'text',
         },
       ],
+    },
+    {
+      name: 'fullName',
+      type: 'text',
+      virtual: true,
+      hidden: true,
+      hooks: {
+        afterRead: [
+          ({ siblingData }) => {
+            return `${siblingData.name} ${siblingData.lastName}`
+          },
+        ],
+      },
     },
     {
       name: 'role',
