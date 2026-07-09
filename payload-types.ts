@@ -142,9 +142,10 @@ export interface UserAuthOperations {
  */
 export interface Admin {
   id: number;
-  username?: string | null;
   name?: string | null;
   lastName?: string | null;
+  username?: string | null;
+  role?: ('superAdmin' | 'admin') | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -281,9 +282,10 @@ export interface PayloadMigration {
  * via the `definition` "admins_select".
  */
 export interface AdminsSelect<T extends boolean = true> {
-  username?: T;
   name?: T;
   lastName?: T;
+  username?: T;
+  role?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
