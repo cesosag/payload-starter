@@ -7,18 +7,15 @@ import {
 
 const SUPER_ADMIN_ROLE = 'superAdmin'
 
-const countOtherSuperAdmins = async (
-  req: PayloadRequest,
-  excludeId: string | number,
-) => {
+const countSuperAdmins = async (req: PayloadRequest) => {
   const { totalDocs } = await req.payload.count({
     collection: 'admins',
     where: {
-      and: [
-        { role: { equals: SUPER_ADMIN_ROLE } },
-        { id: { not_equals: excludeId } },
-      ],
+      role: {
+        equals: SUPER_ADMIN_ROLE,
+      },
     },
+    overrideAccess: true,
     req,
   })
 
@@ -30,6 +27,7 @@ export const ensureSuperAdminBeforeChange: CollectionBeforeChangeHook =
     if (operation === 'create') {
       const { totalDocs } = await req.payload.count({
         collection: 'admins',
+        overrideAccess: true,
         req,
       })
 
@@ -40,15 +38,20 @@ export const ensureSuperAdminBeforeChange: CollectionBeforeChangeHook =
       return data
     }
 
-    if (
+    const isDemotingSuperAdmin =
       operation === 'update' &&
       originalDoc?.role === SUPER_ADMIN_ROLE &&
-      data?.role &&
+      data != null &&
+      'role' in data &&
       data.role !== SUPER_ADMIN_ROLE
-    ) {
-      const others = await countOtherSuperAdmins(req, originalDoc.id)
 
-      if (others === 0) {
+    if (isDemotingSuperAdmin) {
+      // No need to exclude by id: if this doc is a super admin and only one
+      // exists, this is that last super admin. Avoids fail-open from id
+      // type mismatches in `not_equals` queries.
+      const superAdminCount = await countSuperAdmins(req)
+
+      if (superAdminCount <= 1) {
         throw new APIError('Cannot demote the last super admin.', 400)
       }
     }
@@ -61,14 +64,16 @@ export const ensureSuperAdminBeforeDelete: CollectionBeforeDeleteHook =
     const doc = await req.payload.findByID({
       collection: 'admins',
       id,
+      depth: 0,
+      overrideAccess: true,
       req,
     })
 
     if (doc?.role !== SUPER_ADMIN_ROLE) return
 
-    const others = await countOtherSuperAdmins(req, id)
+    const superAdminCount = await countSuperAdmins(req)
 
-    if (others === 0) {
+    if (superAdminCount <= 1) {
       throw new APIError('Cannot delete the last super admin.', 400)
     }
   }
